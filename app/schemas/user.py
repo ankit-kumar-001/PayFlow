@@ -6,7 +6,7 @@ from uuid import UUID
 class UserSignup(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6)
-    full_name: Optional[str] = None
+    full_name: Optional[str] = Field(default=None, max_length=255)
 
 class UserLogin(BaseModel):
     email: str
