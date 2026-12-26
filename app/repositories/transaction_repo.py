@@ -47,7 +47,7 @@ def list_transactions_by_merchant(merchant_id: str, limit: int = 10, offset: int
         SELECT id, payment_link_id, merchant_id, amount, currency, status, payment_method, created_at
         FROM transactions
         WHERE merchant_id = %s
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT %s OFFSET %s
     """
     with get_cursor() as cursor:
@@ -59,7 +59,7 @@ def list_transactions_by_link(payment_link_id: str, limit: int = 10, offset: int
         SELECT id, payment_link_id, merchant_id, amount, currency, status, payment_method, created_at
         FROM transactions
         WHERE payment_link_id = %s
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT %s OFFSET %s
     """
     with get_cursor() as cursor:
@@ -97,7 +97,7 @@ def list_transactions(
         SELECT id, payment_link_id, merchant_id, amount, currency, status, payment_method, created_at
         FROM transactions
         WHERE {where_clause}
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT %s OFFSET %s
     """
     

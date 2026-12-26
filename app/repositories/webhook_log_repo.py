@@ -30,7 +30,7 @@ def list_webhook_logs(webhook_id: str, limit: int = 20, offset: int = 0) -> List
         SELECT id, webhook_id, event_type, payload, response_status, attempt_count, created_at
         FROM webhook_logs
         WHERE webhook_id = %s
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT %s OFFSET %s
     """
     with get_cursor() as cursor:
