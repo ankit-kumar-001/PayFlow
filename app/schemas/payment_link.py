@@ -8,7 +8,7 @@ class PaymentLinkCreate(BaseModel):
     amount: Decimal = Field(..., gt=0)
     currency: Literal["USD", "EUR", "GBP", "INR"]
     description: Optional[str] = None
-    expires_in_minutes: Optional[int] = Field(None, gt=0)
+    expires_in_minutes: Optional[int] = Field(None, gt=0, le=525600)  # max 1 year
 
 class PaymentLinkOut(BaseModel):
     id: UUID

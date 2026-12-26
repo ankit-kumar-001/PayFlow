@@ -21,10 +21,11 @@ def rate_limit(limit: int, window_seconds: int):
             redis_client.expire(key, window_seconds)
             
         if current > limit:
+            retry_after = max(1, window_seconds - int(time.time() % window_seconds))
             raise HTTPException(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS,
                 detail="Too Many Requests",
-                headers={"Retry-After": str(window_seconds)}
+                headers={"Retry-After": str(retry_after)}
             )
             
     return dependency

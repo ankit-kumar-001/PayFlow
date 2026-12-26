@@ -42,7 +42,7 @@ def list_payment_links_by_merchant(merchant_id: str, limit: int = 10, offset: in
         SELECT id, merchant_id, amount, currency, description, status, expires_at, created_at
         FROM payment_links
         WHERE merchant_id = %s
-        ORDER BY created_at DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT %s OFFSET %s
     """
     with get_cursor() as cursor:
