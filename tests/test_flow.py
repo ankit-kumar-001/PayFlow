@@ -76,3 +76,62 @@ def test_rate_limit(client: TestClient):
             return
             
     pytest.fail("Rate limit was not triggered")
+
+
+def _merchant_headers(client: TestClient) -> dict:
+    client.post("/auth/signup", json={
+        "email": "refund@example.com", "password": "password123", "full_name": "Refund User"
+    })
+    token = client.post("/auth/login", json={
+        "email": "refund@example.com", "password": "password123"
+    }).json()["access_token"]
+    merchant = client.post("/merchants", json={"business_name": "Refund Biz"},
+                           headers={"Authorization": f"Bearer {token}"}).json()
+    return {"x-api-key": merchant["api_key"], "x-api-secret": merchant["api_secret"]}
+
+
+def _new_link(client: TestClient, headers: dict) -> str:
+    res = client.post("/payment-links", json={
+        "amount": 100.00, "currency": "USD", "description": "Item"
+    }, headers=headers)
+    return res.json()["id"]
+
+
+def _transaction_count(link_id: str) -> int:
+    from app.db.pool import get_conn, release_conn
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM transactions WHERE payment_link_id = %s", (link_id,))
+            return cur.fetchone()[0]
+    finally:
+        release_conn(conn)
+
+
+def test_cannot_pay_fully_refunded_link(client: TestClient):
+    headers = _merchant_headers(client)
+    link_id = _new_link(client, headers)
+
+    pay = client.post(f"/payment-links/{link_id}/pay",
+                      json={"payment_method": "card", "simulate_failure": False})
+    assert pay.status_code == 201
+    refund = client.post(f"/transactions/{pay.json()['id']}/refunds", json={}, headers=headers)
+    assert refund.status_code == 201
+
+    again = client.post(f"/payment-links/{link_id}/pay",
+                        json={"payment_method": "card", "simulate_failure": False})
+    assert again.status_code == 409
+    assert _transaction_count(link_id) == 1  # no new transaction was created
+
+
+def test_failed_payment_can_be_retried(client: TestClient):
+    headers = _merchant_headers(client)
+    link_id = _new_link(client, headers)
+
+    failed = client.post(f"/payment-links/{link_id}/pay",
+                         json={"payment_method": "card", "simulate_failure": True})
+    assert failed.status_code == 201 and failed.json()["status"] == "failed"
+
+    retry = client.post(f"/payment-links/{link_id}/pay",
+                        json={"payment_method": "card", "simulate_failure": False})
+    assert retry.status_code == 201 and retry.json()["status"] == "success"

@@ -16,6 +16,12 @@ def simulate_payment(payment_link_id: str, request: PaySimulationRequest) -> dic
             status_code=status.HTTP_409_CONFLICT,
             detail="Payment link has already been paid"
         )
+
+    if link["status"] == "refunded":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Payment link has been fully refunded"
+        )
     
     if link["status"] in ("expired", "cancelled"):
         raise HTTPException(
