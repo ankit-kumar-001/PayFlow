@@ -1,5 +1,6 @@
 from decimal import Decimal
 from fastapi import HTTPException, status
+from app.db import cache
 from app.repositories import transaction_repo, refund_repo, payment_link_repo
 from app.schemas.refund import RefundCreate
 
@@ -53,10 +54,12 @@ def create_refund(transaction_id: str, merchant_id: str, request: RefundCreate) 
     # Check if remaining balance hits 0
     new_remaining = remaining_balance - refund_amount
     if new_remaining <= 0 and transaction["payment_link_id"]:
+        link_id = str(transaction["payment_link_id"])
         payment_link_repo.update_payment_link_status(
-            link_id=str(transaction["payment_link_id"]),
+            link_id=link_id,
             status="refunded"
         )
+        cache.delete(f"payment_link:{link_id}")
         
     return refund
 
